@@ -1,0 +1,259 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'checarnaljose@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidCasinoConfig(data) {
+      return data.keys().hasAll([
+          'casinoName', 'heroTitle', 'heroSubtitle', 'ctaLabel',
+          'claimInstructions', 'activeGames', 'defaultGame',
+          'publicPlayCode', 'publicCodeEnabled', 'soundEnabled',
+          'prizes', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'casinoName', 'heroTitle', 'heroSubtitle', 'ctaLabel',
+          'claimInstructions', 'activeGames', 'defaultGame',
+          'publicPlayCode', 'publicCodeEnabled', 'soundEnabled',
+          'prizes', 'updatedAt'
+        ])
+        && data.casinoName is string && data.casinoName.size() >= 1 && data.casinoName.size() <= 60
+        && data.heroTitle is string && data.heroTitle.size() >= 1 && data.heroTitle.size() <= 80
+        && data.heroSubtitle is string && data.heroSubtitle.size() <= 200
+        && data.ctaLabel is string && data.ctaLabel.size() >= 1 && data.ctaLabel.size() <= 40
+        && data.claimInstructions is string && data.claimInstructions.size() <= 240
+        && data.activeGames in ['ambos', 'ruleta', 'tragamonedas']
+        && data.defaultGame in ['ruleta', 'tragamonedas']
+        && data.publicPlayCode is string && data.publicPlayCode.size() >= 3 && data.publicPlayCode.size() <= 32 && data.publicPlayCode.matches('^[A-Z0-9_\\-]+$')
+        && data.publicCodeEnabled is bool
+        && data.soundEnabled is bool
+        && data.prizes is list && data.prizes.size() >= 2 && data.prizes.size() <= 12
+        && data.prizes[0] is map
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCasinoMedia(data) {
+      return data.keys().hasAll(['coverImageUrl', 'updatedAt'])
+        && data.keys().hasOnly(['coverImageUrl', 'updatedAt'])
+        && data.coverImageUrl is string && data.coverImageUrl.size() >= 1 && data.coverImageUrl.size() <= 500000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCasinoAdminSecurity(data) {
+      return data.keys().hasAll(['adminPin', 'updatedAt'])
+        && data.keys().hasOnly(['adminPin', 'updatedAt'])
+        && data.adminPin is string && data.adminPin.size() >= 4 && data.adminPin.size() <= 12 && data.adminPin.matches('^[0-9]+$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll([
+          'id', 'customerName', 'note', 'assignedPrizeId', 'assignedPrizeLabel',
+          'allowedGame', 'status', 'createdAt', 'playedGame',
+          'resultPrizeId', 'resultPrizeLabel', 'resultPrizeDescription', 'folio'
+        ])
+        && data.keys().hasOnly([
+          'id', 'customerName', 'note', 'assignedPrizeId', 'assignedPrizeLabel',
+          'allowedGame', 'status', 'createdAt', 'playedAt', 'deliveredAt',
+          'playedGame', 'resultPrizeId', 'resultPrizeLabel', 'resultPrizeDescription', 'folio'
+        ])
+        && data.id is string && data.id.size() >= 6 && data.id.size() <= 40 && data.id.matches('^[A-Z0-9_\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+        && data.note is string && data.note.size() <= 160
+        && data.assignedPrizeId is string && data.assignedPrizeId.size() <= 64
+        && data.assignedPrizeLabel is string && data.assignedPrizeLabel.size() <= 80
+        && data.allowedGame in ['cualquiera', 'ruleta', 'tragamonedas']
+        && data.status in ['active', 'used', 'delivered']
+        && data.createdAt is timestamp
+        && (!('playedAt' in data) || data.playedAt is timestamp)
+        && (!('deliveredAt' in data) || data.deliveredAt is timestamp)
+        && data.playedGame in ['', 'ruleta', 'tragamonedas']
+        && data.resultPrizeId is string && data.resultPrizeId.size() <= 64
+        && data.resultPrizeLabel is string && data.resultPrizeLabel.size() <= 80
+        && data.resultPrizeDescription is string && data.resultPrizeDescription.size() <= 160
+        && data.folio is string && data.folio.size() <= 32;
+    }
+
+    function isValidPlay(data) {
+      return data.keys().hasAll([
+          'id', 'mode', 'ticketId', 'publicCodeUsed', 'customerName',
+          'game', 'prizeId', 'prizeLabel', 'prizeDescription',
+          'folio', 'delivered', 'playedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'mode', 'ticketId', 'publicCodeUsed', 'customerName',
+          'game', 'prizeId', 'prizeLabel', 'prizeDescription',
+          'folio', 'delivered', 'playedAt'
+        ])
+        && data.id is string && data.id.size() >= 6 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.mode in ['qr', 'public']
+        && data.ticketId is string && data.ticketId.size() <= 40
+        && data.publicCodeUsed is string && data.publicCodeUsed.size() <= 32
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+        && data.game in ['ruleta', 'tragamonedas']
+        && data.prizeId is string && data.prizeId.size() >= 1 && data.prizeId.size() <= 64
+        && data.prizeLabel is string && data.prizeLabel.size() >= 1 && data.prizeLabel.size() <= 80
+        && data.prizeDescription is string && data.prizeDescription.size() <= 160
+        && data.folio is string && data.folio.size() >= 4 && data.folio.size() <= 32 && data.folio.matches('^[A-Z0-9_\\-]+$')
+        && data.delivered is bool
+        && data.playedAt is timestamp;
+    }
+
+    // --- /casino_config/{configId} ---
+    match /casino_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(configId) && configId == 'main'
+        && isValidCasinoConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(configId) && configId == 'main'
+        && isValidCasinoConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // --- /casino_media/{mediaId} ---
+    match /casino_media/{mediaId} {
+      allow get: if isValidId(mediaId) && mediaId == 'cover';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(mediaId) && mediaId == 'cover'
+        && isValidCasinoMedia(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(mediaId) && mediaId == 'cover'
+        && isValidCasinoMedia(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    // --- /casino_admin/{settingId} ---
+    match /casino_admin/{settingId} {
+      allow get: if isAdmin() && isValidId(settingId) && settingId == 'security';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(settingId) && settingId == 'security'
+        && isValidCasinoAdminSecurity(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && settingId == 'security'
+        && isValidCasinoAdminSecurity(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // --- /tickets/{ticketId} ---
+    match /tickets/{ticketId} {
+      // Single-doc get by exact unguessable ticket code for QR scanning.
+      allow get: if isValidId(ticketId);
+      // Listing customer tickets is strictly admin-only.
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(ticketId)
+        && isValidTicket(incoming())
+        && incoming().id == ticketId
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(ticketId)
+        && isValidTicket(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Tier 1: Admin full control over ticket fields (except id & createdAt)
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'customerName', 'note', 'assignedPrizeId', 'assignedPrizeLabel',
+            'allowedGame', 'status', 'playedAt', 'deliveredAt', 'playedGame',
+            'resultPrizeId', 'resultPrizeLabel', 'resultPrizeDescription', 'folio'
+          ]))
+          ||
+          // Tier 2: Customer single-use QR redemption action (active -> used)
+          (
+            existing().status == 'active'
+            && incoming().status == 'used'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'playedAt', 'playedGame',
+              'resultPrizeId', 'resultPrizeLabel', 'resultPrizeDescription', 'folio'
+            ])
+            && incoming().playedAt == request.time
+            && incoming().playedGame in ['ruleta', 'tragamonedas']
+            && (existing().allowedGame == 'cualquiera' || incoming().playedGame == existing().allowedGame)
+            && incoming().folio.size() >= 4
+            && incoming().resultPrizeLabel.size() >= 1
+            && (existing().assignedPrizeId == '' || incoming().resultPrizeId == existing().assignedPrizeId)
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    // --- /plays/{playId} ---
+    match /plays/{playId} {
+      allow get: if isAdmin() && isValidId(playId);
+      allow list: if isAdmin();
+
+      allow create: if isValidId(playId)
+        && isValidPlay(incoming())
+        && incoming().id == playId
+        && incoming().delivered == false
+        && incoming().playedAt == request.time
+        && (
+          // Admin manual test/log override
+          isAdmin()
+          ||
+          // QR Ticket play (atomic sync verified via getAfter)
+          (
+            incoming().mode == 'qr'
+            && isValidId(incoming().ticketId)
+            && exists(/databases/$(database)/documents/tickets/$(incoming().ticketId))
+            && get(/databases/$(database)/documents/tickets/$(incoming().ticketId)).data.status == 'active'
+            && getAfter(/databases/$(database)/documents/tickets/$(incoming().ticketId)).data.status == 'used'
+            && getAfter(/databases/$(database)/documents/tickets/$(incoming().ticketId)).data.folio == incoming().folio
+            && getAfter(/databases/$(database)/documents/tickets/$(incoming().ticketId)).data.resultPrizeId == incoming().prizeId
+          )
+          ||
+          // Public code play (validated against current config)
+          (
+            incoming().mode == 'public'
+            && incoming().ticketId == ''
+            && exists(/databases/$(database)/documents/casino_config/main)
+            && get(/databases/$(database)/documents/casino_config/main).data.publicCodeEnabled == true
+            && incoming().publicCodeUsed == get(/databases/$(database)/documents/casino_config/main).data.publicPlayCode
+          )
+        );
+
+      allow update: if isAdmin()
+        && isValidId(playId)
+        && isValidPlay(incoming())
+        && incoming().id == existing().id
+        && incoming().playedAt == existing().playedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['delivered']);
+
+      allow delete: if isAdmin() && isValidId(playId);
+    }
+  }
+}

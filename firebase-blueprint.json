@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "CasinoPrize": {
+      "title": "CasinoPrize",
+      "description": "A single prize segment displayed on the roulette wheel and slot machine.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "color": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^#[0-9a-fA-F]{3,8}$" },
+        "weight": { "type": "number" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "label", "description", "color", "weight", "active"]
+    },
+    "CasinoConfig": {
+      "title": "CasinoConfig",
+      "description": "Public storefront and game settings controlled by the owner.",
+      "type": "object",
+      "properties": {
+        "casinoName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "heroTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "heroSubtitle": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "ctaLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "claimInstructions": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "activeGames": { "type": "string", "enum": ["ambos", "ruleta", "tragamonedas"] },
+        "defaultGame": { "type": "string", "enum": ["ruleta", "tragamonedas"] },
+        "publicPlayCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "publicCodeEnabled": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "prizes": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "casinoName",
+        "heroTitle",
+        "heroSubtitle",
+        "ctaLabel",
+        "claimInstructions",
+        "activeGames",
+        "defaultGame",
+        "publicPlayCode",
+        "publicCodeEnabled",
+        "soundEnabled",
+        "prizes",
+        "updatedAt"
+      ]
+    },
+    "CasinoMedia": {
+      "title": "CasinoMedia",
+      "description": "Stores the cover photograph URL or compressed base64 data URI separately to keep main config compact.",
+      "type": "object",
+      "properties": {
+        "coverImageUrl": { "type": "string", "minLength": 1, "maxLength": 500000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coverImageUrl", "updatedAt"]
+    },
+    "CasinoAdminSecurity": {
+      "title": "CasinoAdminSecurity",
+      "description": "Admin-only document holding the control panel PIN.",
+      "type": "object",
+      "properties": {
+        "adminPin": { "type": "string", "minLength": 4, "maxLength": 12, "pattern": "^[0-9]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminPin", "updatedAt"]
+    },
+    "Ticket": {
+      "title": "Ticket",
+      "description": "A unique QR-enabled customer play ticket with an optional predetermined prize.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 6, "maxLength": 40, "pattern": "^[A-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "note": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "assignedPrizeId": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "assignedPrizeLabel": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "allowedGame": { "type": "string", "enum": ["cualquiera", "ruleta", "tragamonedas"] },
+        "status": { "type": "string", "enum": ["active", "used", "delivered"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "playedAt": { "type": "string", "format": "date-time" },
+        "deliveredAt": { "type": "string", "format": "date-time" },
+        "playedGame": { "type": "string", "enum": ["", "ruleta", "tragamonedas"] },
+        "resultPrizeId": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "resultPrizeLabel": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "resultPrizeDescription": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "folio": { "type": "string", "minLength": 0, "maxLength": 32 }
+      },
+      "required": [
+        "id",
+        "customerName",
+        "note",
+        "assignedPrizeId",
+        "assignedPrizeLabel",
+        "allowedGame",
+        "status",
+        "createdAt",
+        "playedGame",
+        "resultPrizeId",
+        "resultPrizeLabel",
+        "resultPrizeDescription",
+        "folio"
+      ]
+    },
+    "PlayRecord": {
+      "title": "PlayRecord",
+      "description": "Immutable record of every completed game spin for statistics and prize redemption.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["qr", "public"] },
+        "ticketId": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "publicCodeUsed": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "game": { "type": "string", "enum": ["ruleta", "tragamonedas"] },
+        "prizeId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "prizeLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "prizeDescription": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "folio": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "delivered": { "type": "boolean" },
+        "playedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "mode",
+        "ticketId",
+        "publicCodeUsed",
+        "customerName",
+        "game",
+        "prizeId",
+        "prizeLabel",
+        "prizeDescription",
+        "folio",
+        "delivered",
+        "playedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/casino_config/{configId}": {
+      "schema": { "$ref": "#/entities/CasinoConfig" },
+      "description": "Publicly readable casino configuration (single doc 'main'); writable only by verified admin."
+    },
+    "/casino_media/{mediaId}": {
+      "schema": { "$ref": "#/entities/CasinoMedia" },
+      "description": "Publicly readable cover photograph doc ('cover'); writable only by verified admin."
+    },
+    "/casino_admin/{settingId}": {
+      "schema": { "$ref": "#/entities/CasinoAdminSecurity" },
+      "description": "Admin-only PIN storage ('security'); never readable by public clients."
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/Ticket" },
+      "description": "QR play tickets. Public can get a single ticket by unguessable ID and transition status active->used once. List/create/delete restricted to admin."
+    },
+    "/plays/{playId}": {
+      "schema": { "$ref": "#/entities/PlayRecord" },
+      "description": "Completed play logs for admin statistics. Public can atomically create valid plays via active QR ticket or enabled public code. Read/list/update/delete restricted to admin."
+    }
+  }
+}

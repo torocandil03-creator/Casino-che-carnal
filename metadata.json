@@ -1,0 +1,6 @@
+{
+  "name": "Casino Che Carnal",
+  "description": "Casino interactivo Che Carnal con ruleta, tragamonedas, premios asignados por código QR y panel de control con estadísticas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
